@@ -22,6 +22,11 @@
 !/WOUND_CLOSURE/analyses_fig2/convergence_plots_fig2A.py
 !/WOUND_CLOSURE/analyses_fig2/statistical_analyses_pvalues_fig2B.py
 !/WOUND_CLOSURE/analyses_fig2/statistical_analyses_phase_diagram_fig2C.py
+!/WOUND_CLOSURE/analyses_fig2/data/
+!/WOUND_CLOSURE/analyses_fig2/data/L_60_wN_843_compliant.txt
+!/WOUND_CLOSURE/analyses_fig2/data/L_60_wN_843_non_compliant.txt
+!/WOUND_CLOSURE/analyses_fig2/data/L_60_wN_1600_compliant.txt
+!/WOUND_CLOSURE/analyses_fig2/data/L_60_wN_1600_non_compliant.txt
 
 # Wound closure analysis fig 3 and 4.
 !/WOUND_CLOSURE/analyses_fig3_4/
