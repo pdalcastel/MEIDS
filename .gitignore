@@ -8,6 +8,18 @@
 !/WOUND_CLOSURE/
 !/WOUND_CLOSURE/wound_closure.py
 !/WOUND_CLOSURE/parameters.py
+!/WOUND_CLOSURE/convergence_analyses
+!/WOUND_CLOSURE/cluster_parameter_scan_convergence.py
+!/WOUND_CLOSURE/cluster_parameter_scan_phase_space.py
+!/WOUND_CLOSURE/visualization/lattice_visualizer.py
+!/WOUND_CLOSURE/visualization/gif_maker.py
+
+# Wound closure convergence analysis scripts kept out of version control.
+!/WOUND_CLOSURE/convergence_analyses/statistical_analyses_pvalues_fig2B.py
+!/WOUND_CLOSURE/convergence_analyses/statistical_analyses_phase_diagram_fig2C.py
+!/WOUND_CLOSURE/convergence_analyses/mechanistic_analyses_fig4.py
+!/WOUND_CLOSURE/convergence_analyses/compute_averages.py
+!/WOUND_CLOSURE/convergence_analyses/convergence_plots_fig2A.py
 
 # Tissue folding simulation (parameters are defined in the simulation file).
 !/TISSUE_FOLDING/
