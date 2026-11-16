@@ -17,3 +17,5 @@
 !/VIRUS_PLAQUE/
 !/VIRUS_PLAQUE/plaque_dynamics.py
 !/VIRUS_PLAQUE/parameters.py
+!/VIRUS_PLAQUE/arrest_analysis.py
+!/VIRUS_PLAQUE/cluster_parameter_scan.py
