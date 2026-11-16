@@ -13,6 +13,7 @@
 !/WOUND_CLOSURE/cluster_parameter_scan_phase_space.py
 !/WOUND_CLOSURE/visualization/lattice_visualizer.py
 !/WOUND_CLOSURE/visualization/gif_maker.py
+!/WOUND_CLOSURE/README.md
 
 # Wound closure analysis fig 2.
 !/WOUND_CLOSURE/analyses_fig2/
@@ -26,6 +27,11 @@
 !/WOUND_CLOSURE/analyses_fig3_4/
 !/WOUND_CLOSURE/analyses_fig3_4/mechanistic_analyses_fig4.py
 !/WOUND_CLOSURE/analyses_fig3_4/strain_fit_fig3.py
+!/WOUND_CLOSURE/analyses_fig3_4/data
+!/WOUND_CLOSURE/analyses_fig3_4/data/strain_0_wN=1600_L=100.txt
+!/WOUND_CLOSURE/analyses_fig3_4/data/strain_1_wN=843_L=60.txt
+!/WOUND_CLOSURE/analyses_fig3_4/data/strain_2_wN=843_L=100.txt
+!/WOUND_CLOSURE/analyses_fig3_4/data/strain_4_wN=1600_L=60.txt
 
 # Tissue folding simulation (parameters are defined in the simulation file).
 !/TISSUE_FOLDING/

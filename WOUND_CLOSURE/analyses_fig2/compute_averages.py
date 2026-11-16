@@ -2,14 +2,21 @@ from pathlib import Path
 import numpy as np
 import re
 from collections import defaultdict
+#from Parameters import *   # only using this for target_volume normalisation
+
+
+## this script computes the mean wound area (over replicates) for each mcs
+## for each parameter set (BC, L, wN)
+## data is saved in Averages/BC=..._L=..._wN=.../simulation_results_averages.txt
+
 
 # -----------------------------
 # Configuration
 # -----------------------------
 RUNS_ROOT = Path("Files")
-AVG_ROOT = RUNS_ROOT / "Averages"
+AVG_ROOT =  RUNS_ROOT / "Averages"
 PAD_VALUE = 0.0
-target_volume = 100
+target_volume=100
 
 # -----------------------------
 # Helper functions
@@ -18,9 +25,10 @@ def parse_parameters(folder_name):
     """
     Extract BC, L, wN and replicate number from folder name.
 
-    Example:
+    Example folder:
     BC=True_L=600.0_wN=1600_0
     """
+
     match = re.match(r"BC=(True|False)_L=([\d\.]+)_wN=(\d+)_(\d+)", folder_name)
 
     if not match:
@@ -36,14 +44,12 @@ def parse_parameters(folder_name):
 
 def load_run(filepath):
     """
-    Load a single simulation_results.txt file,
-    cut at wound creation, and rebase MCS to 0.
+    Load a single simulation_results.txt file
     """
 
     with open(filepath, "r") as fp:
         lines = fp.readlines()
 
-    # extract wound creation time
     wound_made_mcs = 0
     for line in lines:
         if line.startswith("# Wound created at mcs:"):
@@ -55,80 +61,54 @@ def load_run(filepath):
 
     data = np.loadtxt(filepath, delimiter=",", skiprows=total_skip)
 
-    # ensure 2D shape (important if only one row)
-    data = np.atleast_2d(data)
+    # rebase MCS so wound starts at 0
+    data[:, 0] -= data[0, 0]
 
     if data.shape[1] != 2:
         raise ValueError(f"{filepath} has wrong format")
 
-    # rebase MCS so wound starts at 0
-    data[:, 0] -= data[0, 0]
-
     return data
 
 
-def pad_runs(runs):
+
+
+def compute_statistics(runs):
     """
-    Pad runs to the same maximum MCS using PAD_VALUE.
+    Compute the first time when wound size is zero for each replicate.
+    Returns a 1D list of closure times.
     """
+    closure_times = []
+    for replicate in runs:
+        # replicate is 2D: time x (mcs, wound_size)
+        wound_sizes = replicate[:, 1]  # assuming column 1 is wound size
+        # find first index where wound_size <= 0
+        closed_indices = np.where(wound_sizes <= 0)[0]
+        if len(closed_indices) > 0:
+            first_closed_idx = closed_indices[0]
+            closure_time = replicate[first_closed_idx, 0]  # mcs
+            closure_times.append(closure_time)
+        else:
+            closure_times.append(np.nan)  # or None, if no closure
+    
+    avg = np.nanmean(closure_times)
+    sem = np.nanstd(closure_times, ddof=1) / np.sqrt(len(closure_times)) if len(closure_times) > 1 else np.nan
+    return avg, sem
 
-    max_mcs = int(max(run[-1, 0] for run in runs))
-    padded = []
-
-    for run in runs:
-        last_mcs = int(run[-1, 0])
-
-        if last_mcs < max_mcs:
-            pad_mcs = np.arange(last_mcs + 1, max_mcs + 1)
-            pad_vals = np.full_like(pad_mcs, PAD_VALUE)
-
-            run = np.vstack((run, np.column_stack((pad_mcs, pad_vals))))
-
-        padded.append(run)
-
-    return np.stack(padded)
-
-
-def compute_statistics(padded_runs):
-    """
-    Compute mean, std, sem across replicates.
-    """
-
-    wound_areas = padded_runs[:, :, 1]
-    n_runs = padded_runs.shape[0]
-
-    mean = np.mean(wound_areas, axis=0)
-    std = np.std(wound_areas, axis=0, ddof=1) if n_runs > 1 else np.zeros_like(mean)
-    sem = std / np.sqrt(n_runs) if n_runs > 0 else np.zeros_like(mean)
-
-    return mean, std, sem
-
-
-def save_averages(key, mcs, mean, std, sem, n_runs):
-    """
-    Save averaged data to file.
-    """
+def save_averages(key, closure_time, sem):
 
     out_dir = AVG_ROOT / key
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    out_file = out_dir / "wound_area_mcs_averages.txt"
+    out_file = out_dir / "simulation_results_averages.txt"
 
     with open(out_file, "w") as f:
 
         f.write(f"# Parameter set: {key}\n")
-        f.write(f"# replicates={n_runs}\n")
-        f.write(f"# targetVolume={target_volume}\n")
-        f.write(f"# padded_with={PAD_VALUE}\n")
-        f.write("# Columns: mcs, mean, std, sem (all normalized)\n")
-
-        for i in range(len(mcs)):
-            f.write(
-                f"{int(mcs[i])},"
-                f"{mean[i] / target_volume},"
-                f"{std[i] / target_volume},"
-                f"{sem[i] / target_volume}\n"
-            )
+        f.write("# Closure time statistics\n")
+        f.write("mean_closure_mcs,"
+                f"{closure_time}\n")
+        f.write("sem_closure_mcs,"
+                f"{sem}\n")
 
     print(f"Saved averages → {out_file}")
 
@@ -141,10 +121,6 @@ runs_by_param = defaultdict(list)
 for run_dir in RUNS_ROOT.iterdir():
 
     if not run_dir.is_dir():
-        continue
-
-    # skip Averages folder itself
-    if run_dir.name == "Averages":
         continue
 
     parsed = parse_parameters(run_dir.name)
@@ -177,20 +153,23 @@ for key, run_files in runs_by_param.items():
     runs = []
 
     for rep, filepath in run_files:
+
         print(f"  Loading replicate {rep}")
+
         data = load_run(filepath)
         runs.append(data)
 
-    if len(runs) == 0:
+    if len(runs) < 1:
         print("  Skipping (no runs)")
         continue
 
-    padded = pad_runs(runs)
 
-    mcs = padded[0, :, 0]
-    mean, std, sem = compute_statistics(padded)
+    closure_time, sem = compute_statistics(runs)
 
-    save_averages(key, mcs, mean, std, sem, len(runs))
+    # Compute statistics on closure times
+    closure_time = np.array(closure_time)
+
+    save_averages(key, closure_time, sem)
 
 
 print("\nAll averages computed.")

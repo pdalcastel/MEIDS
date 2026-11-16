@@ -10,7 +10,7 @@ pi = 3.141592653589793
 #important! need square domain from wound creation logic
 thick_f = 4
 thick_w = 2
-L=35#2002   
+L=36#2002   
 
 #woundMakerTime=100 #mcs when wound is created -- No longer needed with WoundMakerForce.py instead of Steppable_S.py
 wN = 750#177 #number of cells in the wound
@@ -21,7 +21,7 @@ wound_mcs = None
 relaxation_mcs = 30 #after domain completely filled wait relaxation_mcs before opening wound 
 force=120
 
-N=1 #repeated runs
+# N=1 
 t=850001 #not inclusive: last mcs = t-1 ----- Maximum MCS 
 
 
