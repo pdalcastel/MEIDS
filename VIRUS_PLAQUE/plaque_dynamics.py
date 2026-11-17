@@ -70,13 +70,13 @@ from matplotlib.patches import Patch
 import os
 from pathlib import Path
 
-import Parameters
+import parameters
 
 
 
-dim_x = int(Parameters.dim_x)
+dim_x = int(parameters.dim_x)
 dim_y = dim_x
-dim_z = int(Parameters.dim_z)
+dim_z = int(parameters.dim_z)
 
 STEPS = 100001
 
@@ -85,7 +85,7 @@ TEMPERATURE = 10.0
 
 
 # Save one visualization frame every N MCS & also visualise this frequently
-SCREENSHOT_FREQUENCY = 10
+SCREENSHOT_FREQUENCY = 1
 
 INITIAL_B_SIZE = 10
 NUMBER_INITIAL_B_CELL = 5
@@ -154,13 +154,12 @@ CHEMO_SECRETION_RATE = 10.0
 
 BASE_DIR = Path(__file__).resolve().parent
 #DATA_DIR = BASE_DIR / "Data"
-#RUN_DIR = DATA_DIR / f"{dim_x}_{dim_y}_{M_AB}_{TOP_CELL_DENSITY_PER_UNIT_AREA}_{RANDOM_WALK_PROBABILITY}"
-
+SCREEN_DIR = BASE_DIR / "Screenshots" /f"{dim_x}{dim_y}{M_AB}{TOP_CELL_DENSITY_PER_UNIT_AREA}{RANDOM_WALK_PROBABILITY}"
 
 import shutil
-# if SCREEN_DIR.exists():
-#     shutil.rmtree(SCREEN_DIR)
-# SCREEN_DIR.mkdir(parents=True, exist_ok=True)
+if SCREEN_DIR.exists():
+    shutil.rmtree(SCREEN_DIR)
+SCREEN_DIR.mkdir(parents=True, exist_ok=True)
 
 # Save one visualization frame every N MCS & also visualise this frequently
 
@@ -176,8 +175,8 @@ class StateSteppable(SteppableBasePy):
         self.top_field = np.zeros((dim_x, dim_y),dtype=bool)
         self.simulation_stopped = False 
 
-        #self.screenshot_dir = Path(SCREENSHOT_DIR)
-        #self.screenshot_dir.mkdir(parents=True, exist_ok=True)
+        self.SCREEN_DIR = Path(SCREEN_DIR)
+        self.SCREEN_DIR.mkdir(parents=True, exist_ok=True)
 
         #self.measurement_file = RUN_DIR / "measurements.txt"
         #with open(self.measurement_file, "w", newline="") as f:
@@ -230,9 +229,9 @@ class StateSteppable(SteppableBasePy):
         self.create_bottom_sheet()
         self.create_top_cells()
         self.update_bottom_B_cells()
-        #self.setup_visualization()
-        #self.update_visualization(0)
-        #self.save_screenshot(0)
+        self.setup_visualization()
+        self.update_visualization(0)
+        self.save_screenshot(0)
 
 
 
@@ -249,9 +248,9 @@ class StateSteppable(SteppableBasePy):
 
         
 
-        #if mcs % SCREENSHOT_FREQUENCY == 0:
-            #self.update_visualization(mcs)
-            #self.save_screenshot(mcs)
+        if mcs % SCREENSHOT_FREQUENCY == 0:
+            self.update_visualization(mcs)
+            self.save_screenshot(mcs)
 
         # writes to file mcs, infection size and number of immune cells for every mcs in folder "Data" by domain settings
         #self.measure(mcs) 
@@ -677,13 +676,13 @@ class StateSteppable(SteppableBasePy):
 
             "white",       # Medium
 
-            "lightblue",   # A
+            "white",   # A
 
             "red",         # B
 
-            "black",       # C
+            "gray",       # C
 
-            "purple",      # Top
+            "black",      # Top
 
         ]
 
@@ -701,7 +700,8 @@ class StateSteppable(SteppableBasePy):
         )
 
 
-        self.fig, (self.ax_cells,self.ax_chemo) = plt.subplots(1,2,figsize=(13, 6),constrained_layout=True)
+
+        self.fig, (self.ax_cells,self.ax_chemo) = plt.subplots(1,2,figsize=(5*1.5, 3*1.5),constrained_layout=True)
 
         empty_cells = np.zeros(
             (dim_y, dim_x),
@@ -736,7 +736,7 @@ class StateSteppable(SteppableBasePy):
                 np.zeros((dim_y, dim_x)),
                 origin="lower",
                 interpolation="nearest",
-                cmap="viridis",
+                cmap="Blues",
                 vmin=0.0,
                 vmax=1.0)
         )
@@ -762,7 +762,7 @@ class StateSteppable(SteppableBasePy):
                 [],
                 [],
                 s=25,
-                c="purple",
+                c="black",
                 edgecolors="white",
                 linewidths=0.5,
                 label="Top")
@@ -786,26 +786,26 @@ class StateSteppable(SteppableBasePy):
             ax.set_xlim(0,dim_x)
             ax.set_ylim(0,dim_y)
             ax.set_aspect("equal")
-            ax.set_xlabel("x")
-            ax.set_ylabel("y")
+            ax.set_xlabel("x (pixels)")
+            ax.set_ylabel("y (pixels)")
 
 
         legend_elements = [
-            Patch(facecolor="white",edgecolor="black",label="Medium"),
-            Patch(facecolor="lightblue",edgecolor="black",label="A"),
-            Patch(facecolor="red",edgecolor="black",label="B"),
-            Patch(facecolor="black",edgecolor="black",label="C"),
-            Patch(facecolor="purple",edgecolor="black",label="Top"),
+            #Patch(facecolor="white",edgecolor="black",label="Medium"),
+            Patch(facecolor="white",edgecolor="black",label="Susceptible"),
+            Patch(facecolor="red",edgecolor="black",label="Infected"),
+            Patch(facecolor="gray",edgecolor="black",label="Dead"),
+            Patch(facecolor="black",edgecolor="black",label="T-Cell"),
             ]
 
 
-        self.ax_cells.legend(handles=legend_elements,loc="upper right",fontsize=8)
-        self.ax_chemo.legend(loc="upper right",fontsize=8)
+        #self.ax_cells.legend(handles=legend_elements,loc="upper right",fontsize=14)
+        #self.ax_chemo.legend(loc="upper right",fontsize=14)
         self.fig.show()
 
     def save_screenshot(self, mcs):
 
-        filename = self.screenshot_dir / f"frame_{mcs:06d}.png"
+        filename = self.SCREEN_DIR / f"frame_{mcs:06d}.png"
 
         self.fig.savefig(
             filename,
@@ -860,9 +860,9 @@ class StateSteppable(SteppableBasePy):
 
         self.ax_cells.set_title(
             f"Cellular state\n"
-            f"MCS {mcs} | "
             f"Top agents: "
-            f"{len(self.top_agents)}"
+            f"{len(self.top_agents)}\n"
+            f"MCS {mcs}"
         )
 
         max_chemo = float(np.max(self.chemo_field))
@@ -883,16 +883,16 @@ class StateSteppable(SteppableBasePy):
         else:
             self.top_chemo_scatter.set_offsets(np.empty((0, 2)))
 
-        if len(B_x) > 0:
-            self.b_com_scatter.set_offsets(np.column_stack((B_x,B_y)))
-        else:
-            self.b_com_scatter.set_offsets(np.empty((0, 2)))
+        # if len(B_x) > 0:
+        #     self.b_com_scatter.set_offsets(np.column_stack((B_x,B_y)))
+        # else:
+        #     self.b_com_scatter.set_offsets(np.empty((0, 2)))
 
         self.ax_chemo.set_title(
             f"Chemoattractant field\n"
-            f"MCS {mcs} | "
             f"Max = {max_chemo:.3f} | "
-            f"D = {CHEMO_DIFFUSION_RATE}"
+            f"D = {CHEMO_DIFFUSION_RATE}\n"
+            f"MCS {mcs}"
         )
 
         self.fig.canvas.draw_idle()
@@ -927,7 +927,7 @@ class StateSteppable(SteppableBasePy):
 #def save_model_parameters():
 #    with open(RUN_DIR / "parameters.txt", "w") as f:
 #        for name, value in globals().items():
-#            if name.isupper() and name not in {"BASE_DIR", "DATA_DIR", "RUN_DIR", "SCREENSHOT_DIR"}:
+#            if name.isupper() and name not in {"BASE_DIR", "DATA_DIR", "RUN_DIR", "SCREEN_DIR"}:
 #                f.write(f"{name} = {value}\\n")
 
 
